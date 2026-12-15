@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>LineArt Studio | Cartoon & Sketch</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            margin: 0;
+            padding: 6px;
+            min-height: 100vh;
+        }
+        .app-container { max-width: 550px; margin: 0 auto; }
+        .header { text-align: center; margin-bottom: 6px; }
+        .header h1 { font-size: 16px; margin: 0; color: white; }
+        .header p { font-size: 8px; color: rgba(255,255,255,0.8); margin: 2px 0 0; }
+
+        /* 画布行 */
+        .canvas-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .canvas-card { background: white; border-radius: 12px; padding: 6px; flex: 1; }
+        .canvas-title { font-size: 10px; font-weight: bold; margin-bottom: 4px; display: flex; justify-content: space-between; }
+        .badge { background: #e9ecef; padding: 2px 6px; border-radius: 12px; font-size: 7px; }
+        .canvas-box { background: #2c3e4e; border-radius: 8px; display: flex; justify-content: center; }
+        canvas { width: 100%; height: auto; background: white; border-radius: 6px; cursor: crosshair; touch-action: none; }
+        .canvas-hint { font-size: 7px; color: #888; text-align: center; margin-top: 3px; }
+
+        /* 工具栏 - 紧凑布局 */
+        .toolbar { background: white; border-radius: 12px; padding: 8px; margin-bottom: 16px; }
+        
+        /* 风格切换 */
+        .style-row { display: flex; gap: 8px; margin-bottom: 8px; }
+        .style-btn { flex: 1; padding: 5px; border: none; border-radius: 25px; font-weight: bold; font-size: 11px; cursor: pointer; background: #e9ecef; }
+        .style-btn.active { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        
+        /* 参数行 - 压缩间距 */
+        .param-row { display: flex; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+        .param-group { flex: 1; min-width: 70px; }
+        .param-title { font-size: 8px; font-weight: bold; margin-bottom: 2px; display: flex; justify-content: space-between; }
+        input[type="range"] { width: 100%; height: 3px; -webkit-appearance: none; background: #ddd; border-radius: 2px; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: #667eea; border-radius: 50%; cursor: pointer; }
+        
+        /* 工具行 - 一行包含所有控件 */
+        .tool-row-compact { display: flex; gap: 8px; margin: 6px 0; align-items: center; }
+        .tool-group { display: flex; gap: 8px; flex: 0 0 auto; align-items: center; }
+        .radio-group { display: flex; align-items: center; gap: 4px; cursor: pointer; }
+        .radio-group input { margin: 0; cursor: pointer; width: 14px; height: 14px; }
+        .radio-group label { font-size: 8px; font-weight: bold; cursor: pointer; margin: 0; }
+        .size-slider { flex: 1; display: flex; align-items: center; gap: 6px; min-width: 0; }
+        .size-slider span { font-size: 8px; font-weight: bold; white-space: nowrap; }
+        .size-slider input { flex: 1; min-width: 60px; }
+        
+        button, .btn-label { padding: 5px 10px; border: none; border-radius: 25px; font-weight: bold; font-size: 9px; cursor: pointer; flex: 1; text-align: center; }
+        .btn-primary { background: linear-gradient(135deg, #667eea, #764ba2); color: white; }
+        .btn-secondary { background: #2c3e50; color: white; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-outline { background: #e9ecef; color: #333; }
+        .btn-warning { background: #e67e22; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+        
+        /* 三个按钮等长 */
+        .btn-group-three { display: flex; gap: 6px; margin: 8px 0; }
+        .btn-group-three button { flex: 1; }
+        
+        /* 两个按钮等长 */
+        .btn-group-two { display: flex; gap: 6px; margin: 8px 0; }
+        .btn-group-two button, .btn-group-two label { flex: 1; display: flex; align-items: center; justify-content: center; }
+        
+        /* 状态栏合并 */
+        .status-row { display: flex; gap: 8px; margin-top: 8px; }
+        .status-text { flex: 1; font-size: 8px; text-align: center; background: #f0f0f0; padding: 4px; border-radius: 12px; color: #667eea; }
+        .info-text { flex: 1; font-size: 8px; text-align: center; color: #999; background: #f0f0f0; padding: 4px; border-radius: 12px; }
+        
+        .eraser-cursor { position: fixed; pointer-events: none; border: 2px solid #e74c3c; border-radius: 50%; background: rgba(231,76,60,0.1); display: none; transform: translate(-50%, -50%); z-index: 10000; }
+        
+        /* 禁用状态的输入框 */
+        input:disabled { opacity: 0.5; cursor: not-allowed; }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="header">
+        <h1>🎨 LineArt Studio</h1>
+        <p>Photo → Cartoon Line Art / Pencil Sketch</p>
+    </div>
+
+    <!-- 画布区域 -->
+    <div class="canvas-row">
+        <div class="canvas-card">
+            <div class="canvas-title">📸 Original <span class="badge">👆 Drag to select</span></div>
+            <div class="canvas-box"><canvas id="srcCanvas" width="450" height="450"></canvas></div>
+            <div class="canvas-hint">⬅️ Drag rectangle = keep area</div>
+        </div>
+        <div class="canvas-card">
+            <div class="canvas-title">🖼️ Output <div style="display: flex; gap: 4px;"><button id="saveBtn" class="btn-success" style="padding: 2px 6px; font-size: 8px;">💾</button><button id="printBtn" class="btn-primary" style="padding: 2px 6px; font-size: 8px;">🖨️</button></div></div>
+            <div class="canvas-box"><canvas id="outCanvas" width="450" height="450"></canvas></div>
+            <div class="canvas-hint">✅ Pure black & white</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <!-- 风格切换 -->
+        <div class="style-row">
+            <button id="cartoonStyleBtn" class="style-btn active">🎨 Cartoon</button>
+            <button id="sketchStyleBtn" class="style-btn">✏️ Sketch</button>
+        </div>
+        
+        <!-- 卡通参数 -->
+        <div id="cartoonParams">
+            <div class="param-row">
+                <div class="param-group"><div class="param-title"><span>✏️ Thick</span><span id="thickVal">3</span></div><input type="range" id="thickSlider" min="1" max="10" value="3"></div>
+                <div class="param-group"><div class="param-title"><span>🔍 Edge</span><span id="edgeVal">45</span></div><input type="range" id="edgeSlider" min="15" max="120" value="45"></div>
+                <div class="param-group"><div class="param-title"><span>🔗 Close</span><span id="closeVal">2</span></div><input type="range" id="closeSlider" min="0" max="4" value="2"></div>
+            </div>
+        </div>
+        
+        <!-- 素描参数 - 使用全称 -->
+        <div id="sketchParams" style="display: none;">
+            <div class="param-row">
+                <div class="param-group"><div class="param-title"><span>✏️ Intensity</span><span id="sketchIntensityVal">5</span></div><input type="range" id="sketchIntensity" min="1" max="10" value="5"></div>
+                <div class="param-group"><div class="param-title"><span>📏 Hardness</span><span id="pencilHardnessVal">3</span></div><input type="range" id="pencilHardness" min="1" max="8" value="3"></div>
+                <div class="param-group"><div class="param-title"><span>🌑 Shadow Depth</span><span id="shadowDepthVal">5</span></div><input type="range" id="shadowDepth" min="1" max="10" value="5"></div>
+                <div class="param-group"><div class="param-title"><span>📄 Paper Texture</span><span id="paperTextureVal">3</span></div><input type="range" id="paperTexture" min="0" max="8" value="3"></div>
+            </div>
+        </div>
+        
+        <!-- 工具行：Denoise + Select/Eraser Radio + Eraser Size -->
+        <div class="tool-row-compact">
+            <div class="param-group" style="max-width: 70px;">
+                <div class="param-title"><span>🧼 Denoise</span><span id="smoothVal">2</span></div>
+                <input type="range" id="smoothSlider" min="0" max="5" value="2">
+            </div>
+            <div class="tool-group">
+                <label class="radio-group">
+                    <input type="radio" name="toolRadio" value="select" id="selectRadio" checked>
+                    <span>🔲 Select</span>
+                </label>
+                <label class="radio-group">
+                    <input type="radio" name="toolRadio" value="eraser" id="eraserRadio">
+                    <span>🧽 Eraser</span>
+                </label>
+            </div>
+            <div class="size-slider">
+                <span>🧽 Size</span>
+                <input type="range" id="eraserSizeSlider" min="5" max="60" value="20" disabled>
+                <span id="eraserSizeVal">20</span>
+            </div>
+        </div>
+        
+        <!-- 三个按钮等长：Remove eraser + Reset select + Reset parameters -->
+        <div class="btn-group-three">
+            <button id="clearEraserBtn" class="btn-danger">🗑️ Remove eraser</button>
+            <button id="resetSelectBtn" class="btn-secondary">🔄 Reset select</button>
+            <button id="resetParamsBtn" class="btn-outline">⚙️ Reset params</button>
+        </div>
+        
+        <!-- 相机和相册等长 -->
+        <div class="btn-group-two">
+            <button id="cameraBtn" class="btn-warning">📷 Camera</button>
+            <label class="btn-primary" style="cursor: pointer;">
+                📂 Gallery
+                <input type="file" id="uploadInput" accept="image/*" style="display: none">
+            </label>
+        </div>
+        
+        <!-- 状态栏合并 -->
+        <div class="status-row">
+            <div class="status-text" id="statusText">✅ Ready</div>
+            <div class="info-text">💡 ① Upload ② Drag select ③ Adjust ④ Save</div>
+        </div>
+    </div>
+</div>
+<div id="eraserCursor" class="eraser-cursor"></div>
+
+<script>
+(function() {
+    // DOM elements
+    const srcCanvas = document.getElementById('srcCanvas');
+    const ctxSrc = srcCanvas.getContext('2d');
+    const outCanvas = document.getElementById('outCanvas');
+    const ctxOut = outCanvas.getContext('2d');
+    
+    const maskCanvas = document.createElement('canvas');
+    let maskCtx = maskCanvas.getContext('2d');
+    
+    let originalImageData = null;
+    let canvasW = 450, canvasH = 450;
+    let rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+    let currentStyle = 'cartoon';
+    let currentTool = 'select';
+    let isErasing = false;
+    let eraserSize = 20;
+    
+    srcCanvas.width = 450;
+    srcCanvas.height = 450;
+    outCanvas.width = 450;
+    outCanvas.height = 450;
+    maskCanvas.width = 450;
+    maskCanvas.height = 450;
+    maskCtx = maskCanvas.getContext('2d');
+    maskCtx.fillStyle = 'white';
+    maskCtx.fillRect(0, 0, 450, 450);
+    ctxOut.fillStyle = '#ffffff';
+    ctxOut.fillRect(0, 0, 450, 450);
+    
+    function setupEraserBrush() {
+        const size = eraserSize;
+        const brushCanvas = document.createElement('canvas');
+        brushCanvas.width = size * 2;
+        brushCanvas.height = size * 2;
+        const brushCtx = brushCanvas.getContext('2d');
+        const center = size;
+        const grad = brushCtx.createRadialGradient(center, center, 0, center, center, size);
+        grad.addColorStop(0, 'rgba(0,0,0,1)');
+        grad.addColorStop(0.4, 'rgba(0,0,0,0.6)');
+        grad.addColorStop(0.7, 'rgba(0,0,0,0.2)');
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        brushCtx.fillStyle = grad;
+        brushCtx.fillRect(0, 0, size * 2, size * 2);
+        return brushCanvas;
+    }
+    
+    function drawEraser(x, y) {
+        if (!originalImageData) return;
+        const brush = setupEraserBrush();
+        maskCtx.save();
+        maskCtx.globalCompositeOperation = 'destination-out';
+        maskCtx.drawImage(brush, x - eraserSize, y - eraserSize);
+        maskCtx.restore();
+        refreshOutput();
+    }
+    
+    function clearEraserMask() {
+        maskCtx.clearRect(0, 0, canvasW, canvasH);
+        maskCtx.fillStyle = 'white';
+        maskCtx.fillRect(0, 0, canvasW, canvasH);
+        refreshOutput();
+    }
+    
+    function gaussianBlur(data, w, h, r) {
+        const result = new Uint8ClampedArray(w * h);
+        const kernel = (() => {
+            const size = r * 2 + 1;
+            const k = new Array(size);
+            const sigma = r / 3;
+            let sum = 0;
+            for (let i = 0; i < size; i++) {
+                const x = i - r;
+                k[i] = Math.exp(-(x * x) / (2 * sigma * sigma));
+                sum += k[i];
+            }
+            for (let i = 0; i < size; i++) k[i] /= sum;
+            return k;
+        })();
+        const half = Math.floor(kernel.length / 2);
+        const horizontal = new Uint8ClampedArray(w * h);
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                let sum = 0, wsum = 0;
+                for (let kx = -half; kx <= half; kx++) {
+                    const ix = Math.min(w-1, Math.max(0, x + kx));
+                    const weight = kernel[kx + half];
+                    sum += data[y * w + ix] * weight;
+                    wsum += weight;
+                }
+                horizontal[y * w + x] = sum / wsum;
+            }
+        }
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                let sum = 0, wsum = 0;
+                for (let ky = -half; ky <= half; ky++) {
+                    const iy = Math.min(h-1, Math.max(0, y + ky));
+                    const weight = kernel[ky + half];
+                    sum += horizontal[iy * w + x] * weight;
+                    wsum += weight;
+                }
+                result[y * w + x] = sum / wsum;
+            }
+        }
+        return result;
+    }
+    
+    function applyBilateralFilter(imgData, strength) {
+        if (strength === 0) return imgData;
+        const w = imgData.width, h = imgData.height;
+        const src = new Uint8ClampedArray(imgData.data);
+        const dst = new Uint8ClampedArray(src.length);
+        const r = 2;
+        const sigmaColor = 25 + strength * 8;
+        for (let y = 0; y < h; y++) {
+            for (let x = 0; x < w; x++) {
+                const idx = (y * w + x) * 4;
+                let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+                const cr = src[idx], cg = src[idx+1], cb = src[idx+2];
+                for (let ky = -r; ky <= r; ky++) {
+                    for (let kx = -r; kx <= r; kx++) {
+                        const nx = x + kx, ny = y + ky;
+                        if (nx >= 0 && nx < w && ny >= 0 && ny < h) {
+                            const nidx = (ny * w + nx) * 4;
+                            const dr = src[nidx] - cr, dg = src[nidx+1] - cg, db = src[nidx+2] - cb;
+                            const colDist = Math.hypot(dr, dg, db);
+                            const spaceW = Math.exp(-(kx*kx + ky*ky) / 2.5);
+                            const rangeW = Math.exp(-(colDist*colDist) / (2 * sigmaColor * sigmaColor));
+                            const weight = spaceW * rangeW;
+                            rSum += src[nidx] * weight;
+                            gSum += src[nidx+1] * weight;
+                            bSum += src[nidx+2] * weight;
+                            wSum += weight;
+                        }
+                    }
+                }
+                if (wSum > 0) {
+                    dst[idx] = rSum / wSum;
+                    dst[idx+1] = gSum / wSum;
+                    dst[idx+2] = bSum / wSum;
+                } else {
+                    dst[idx] = cr; dst[idx+1] = cg; dst[idx+2] = cb;
+                }
+                dst[idx+3] = 255;
+            }
+        }
+        return new ImageData(dst, w, h);
+    }
+    
+    // BG Removal 永远开启，直接清除框外
+    function removeBackgroundByRect(imgData, rectBox) {
+        const w = imgData.width, h = imgData.height;
+        const data = new Uint8ClampedArray(imgData.data);
+        if (!rectBox || rectBox.w <= 5 || rectBox.h <= 5) return new ImageData(data, w, h);
+        let sx = Math.max(0, Math.min(rectBox.x, w-1));
+        let sy = Math.max(0, Math.min(rectBox.y, h-1));
+        let ex = Math.min(w, rectBox.x + rectBox.w);
+        let ey = Math.min(h, rectBox.y + rectBox.h);
+        for (let i = 0; i < data.length; i += 4) {
+            const px = (i/4) % w, py = Math.floor((i/4) / w);
+            if (!(px >= sx && px < ex && py >= sy && py < ey)) {
+                data[i] = data[i+1] = data[i+2] = 255;
+            }
+        }
+        return new ImageData(data, w, h);
+    }
+    
+    function convertToCartoon(imgData, thick, edgeThresh, closeStr) {
+        const w = imgData.width, h = imgData.height;
+        const data = imgData.data;
+        const gray = new Uint8ClampedArray(w * h);
+        for (let i = 0; i < w * h; i++) {
+            const r = data[i*4], g = data[i*4+1], b = data[i*4+2];
+            gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+        }
+        const edges = new Uint8ClampedArray(w * h);
+        for (let y = 1; y < h-1; y++) {
+            for (let x = 1; x < w-1; x++) {
+                const idx = y * w + x;
+                const gx = -gray[idx-w-1] + gray[idx-w+1] - 2*gray[idx-1] + 2*gray[idx+1] - gray[idx+w-1] + gray[idx+w+1];
+                const gy = -gray[idx-w-1] - 2*gray[idx-w] - gray[idx-w+1] + gray[idx+w-1] + 2*gray[idx+w] + gray[idx+w+1];
+                edges[idx] = Math.hypot(gx, gy) > edgeThresh ? 0 : 255;
+            }
+        }
+        let processed = edges;
+        if (closeStr > 0) {
+            const rad = closeStr;
+            const dilated = new Uint8ClampedArray(w * h).fill(255);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let minV = 255;
+                    for (let ky = -rad; ky <= rad; ky++) {
+                        for (let kx = -rad; kx <= rad; kx++) {
+                            const nx = x+kx, ny = y+ky;
+                            if (nx>=0 && nx<w && ny>=0 && ny<h) {
+                                minV = Math.min(minV, edges[ny*w+nx]);
+                            }
+                        }
+                    }
+                    dilated[y*w+x] = minV;
+                }
+            }
+            const eroded = new Uint8ClampedArray(w * h);
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    let maxV = 0;
+                    for (let ky = -rad; ky <= rad; ky++) {
+                        for (let kx = -rad; kx <= rad; kx++) {
+                            const nx = x+kx, ny = y+ky;
+                            if (nx>=0 && nx<w && ny>=0 && ny<h) {
+                                maxV = Math.max(maxV, dilated[ny*w+nx]);
+                            }
+                        }
+                    }
+                    eroded[y*w+x] = maxV;
+                }
+            }
+            processed = eroded;
+        }
+        let final = processed;
+        if (thick > 1) {
+            const rad = Math.floor(thick/2);
+            const thickImg = new Uint8ClampedArray(w * h).fill(255);
+            for (let y = rad; y < h-rad; y++) {
+                for (let x = rad; x < w-rad; x++) {
+                    if (processed[y*w+x] === 0) {
+                        for (let ky = -rad; ky <= rad; ky++) {
+                            for (let kx = -rad; kx <= rad; kx++) {
+                                thickImg[(y+ky)*w + (x+kx)] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            final = thickImg;
+        }
+        const outData = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+            const val = final[i] < 128 ? 0 : 255;
+            outData[i*4] = outData[i*4+1] = outData[i*4+2] = val;
+            outData[i*4+3] = 255;
+        }
+        return new ImageData(outData, w, h);
+    }
+    
+    function convertToSketch(imgData, params) {
+        const w = imgData.width, h = imgData.height;
+        const data = imgData.data;
+        const gray = new Uint8ClampedArray(w * h);
+        for (let i = 0; i < w * h; i++) {
+            const r = data[i*4], g = data[i*4+1], b = data[i*4+2];
+            gray[i] = 0.299 * r + 0.587 * g + 0.114 * b;
+        }
+        const inverted = new Uint8ClampedArray(w * h);
+        for (let i = 0; i < w * h; i++) inverted[i] = 255 - gray[i];
+        const blurR = Math.max(1, Math.floor(params.pencilHardness / 2));
+        const blurred = gaussianBlur(inverted, w, h, blurR);
+        const intensity = params.sketchIntensity / 5;
+        const sketch = new Uint8ClampedArray(w * h);
+        for (let i = 0; i < w * h; i++) {
+            const blurVal = blurred[i] === 0 ? 1 : blurred[i];
+            let val = (gray[i] * 255) / (blurVal * intensity);
+            sketch[i] = Math.min(255, Math.max(0, val));
+        }
+        const shadow = params.shadowDepth / 5;
+        for (let i = 0; i < w * h; i++) {
+            let val = sketch[i];
+            val = 128 + (val - 128) * shadow;
+            sketch[i] = Math.min(255, Math.max(0, val));
+        }
+        if (params.paperTexture > 0) {
+            const texStr = params.paperTexture / 8;
+            for (let y = 0; y < h; y++) {
+                for (let x = 0; x < w; x++) {
+                    const noise = (Math.sin(x*0.08) * Math.cos(y*0.08) + 1) / 2;
+                    const factor = 1 + (noise - 0.5) * texStr * 0.3;
+                    let val = sketch[y*w+x] * factor;
+                    sketch[y*w+x] = Math.min(255, Math.max(0, val));
+                }
+            }
+        }
+        const outData = new Uint8ClampedArray(w * h * 4);
+        for (let i = 0; i < w * h; i++) {
+            const val = sketch[i];
+            outData[i*4] = outData[i*4+1] = outData[i*4+2] = val;
+            outData[i*4+3] = 255;
+        }
+        return new ImageData(outData, w, h);
+    }
+    
+    function refreshOutput() {
+        if (!originalImageData) return;
+        const smooth = parseInt(document.getElementById('smoothSlider').value);
+        document.getElementById('smoothVal').innerText = smooth;
+        let processed = originalImageData;
+        if (smooth > 0) processed = applyBilateralFilter(originalImageData, smooth);
+        else processed = new ImageData(new Uint8ClampedArray(originalImageData.data), canvasW, canvasH);
+        
+        // BG Removal 永远开启
+        let bgCleaned = processed;
+        if (rect.w > 8 && rect.h > 8) bgCleaned = removeBackgroundByRect(processed, rect);
+        
+        let result;
+        if (currentStyle === 'sketch') {
+            const p = {
+                sketchIntensity: parseInt(document.getElementById('sketchIntensity').value),
+                pencilHardness: parseInt(document.getElementById('pencilHardness').value),
+                shadowDepth: parseInt(document.getElementById('shadowDepth').value),
+                paperTexture: parseInt(document.getElementById('paperTexture').value)
+            };
+            document.getElementById('sketchIntensityVal').innerText = p.sketchIntensity;
+            document.getElementById('pencilHardnessVal').innerText = p.pencilHardness;
+            document.getElementById('shadowDepthVal').innerText = p.shadowDepth;
+            document.getElementById('paperTextureVal').innerText = p.paperTexture;
+            result = convertToSketch(bgCleaned, p);
+        } else {
+            const thick = parseInt(document.getElementById('thickSlider').value);
+            const edge = parseInt(document.getElementById('edgeSlider').value);
+            const close = parseInt(document.getElementById('closeSlider').value);
+            document.getElementById('thickVal').innerText = thick;
+            document.getElementById('edgeVal').innerText = edge;
+            document.getElementById('closeVal').innerText = close;
+            result = convertToCartoon(bgCleaned, thick, edge, close);
+        }
+        const maskData = maskCtx.getImageData(0, 0, canvasW, canvasH);
+        const resData = result.data;
+        for (let i = 0; i < resData.length; i += 4) {
+            if (maskData.data[i+3] < 128) {
+                resData[i] = resData[i+1] = resData[i+2] = 255;
+            }
+        }
+        ctxOut.putImageData(result, 0, 0);
+        
+        // 输出图形完成后，清除左侧画布上的选区框（不显示）
+        // 重新绘制原图，但不绘制矩形框
+        if (originalImageData) {
+            ctxSrc.putImageData(originalImageData, 0, 0);
+            // 只绘制半透明遮罩，不绘制矩形边框
+            ctxSrc.fillStyle = "rgba(44,62,78,0.45)";
+            if (rect.y > 0) ctxSrc.fillRect(0, 0, canvasW, rect.y);
+            if (rect.y + rect.h < canvasH) ctxSrc.fillRect(0, rect.y + rect.h, canvasW, canvasH - (rect.y + rect.h));
+            if (rect.x > 0) ctxSrc.fillRect(0, rect.y, rect.x, rect.h);
+            if (rect.x + rect.w < canvasW) ctxSrc.fillRect(rect.x + rect.w, rect.y, canvasW - (rect.x + rect.w), rect.h);
+            // 不绘制 strokeRect，所以没有方框
+        }
+        
+        document.getElementById('statusText').innerHTML = `✅ ${currentStyle === 'cartoon' ? 'Cartoon' : 'Sketch'}`;
+    }
+    
+    function loadImageToCanvas(img) {
+        const maxW = 450, maxH = 450;
+        let dw, dh;
+        if (img.width / img.height > maxW / maxH) { dw = maxW; dh = (img.height * maxW) / img.width; }
+        else { dh = maxH; dw = (img.width * maxH) / img.height; }
+        const ox = (maxW - dw) / 2, oy = (maxH - dh) / 2;
+        ctxSrc.clearRect(0, 0, 450, 450);
+        ctxSrc.drawImage(img, ox, oy, dw, dh);
+        originalImageData = ctxSrc.getImageData(0, 0, 450, 450);
+        rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+        maskCtx.fillStyle = 'white';
+        maskCtx.fillRect(0, 0, canvasW, canvasH);
+        drawSourceWithRect();
+        refreshOutput();
+    }
+    
+    function drawSourceWithRect() {
+        if (!originalImageData) return;
+        ctxSrc.putImageData(originalImageData, 0, 0);
+        ctxSrc.fillStyle = "rgba(44,62,78,0.45)";
+        if (rect.y > 0) ctxSrc.fillRect(0, 0, canvasW, rect.y);
+        if (rect.y + rect.h < canvasH) ctxSrc.fillRect(0, rect.y + rect.h, canvasW, canvasH - (rect.y + rect.h));
+        if (rect.x > 0) ctxSrc.fillRect(0, rect.y, rect.x, rect.h);
+        if (rect.x + rect.w < canvasW) ctxSrc.fillRect(rect.x + rect.w, rect.y, canvasW - (rect.x + rect.w), rect.h);
+        // 注意：这里不绘制 strokeRect，所以拖拽过程中没有方框，只有半透明遮罩
+    }
+    
+    function loadDefaultDemo() {
+        const c = document.createElement('canvas');
+        c.width = 450; c.height = 450;
+        const cx = c.getContext('2d');
+        cx.fillStyle = '#f2eee5';
+        cx.fillRect(0, 0, 450, 450);
+        cx.fillStyle = '#c0a080';
+        cx.beginPath();
+        cx.arc(225, 235, 90, 0, Math.PI*2);
+        cx.fill();
+        cx.fillStyle = '#4a2e1e';
+        cx.beginPath();
+        cx.arc(180, 205, 16, 0, Math.PI*2);
+        cx.fill();
+        cx.beginPath();
+        cx.arc(270, 205, 16, 0, Math.PI*2);
+        cx.fill();
+        cx.fillStyle = '#e0b080';
+        cx.beginPath();
+        cx.ellipse(225, 290, 40, 35, 0, 0, Math.PI*2);
+        cx.fill();
+        cx.beginPath();
+        cx.arc(225, 280, 45, 0.1, Math.PI - 0.1);
+        cx.strokeStyle = '#8B4513';
+        cx.lineWidth = 4;
+        cx.stroke();
+        const img = new Image();
+        img.onload = () => {
+            ctxSrc.drawImage(img, 0, 0, 450, 450);
+            originalImageData = ctxSrc.getImageData(0, 0, 450, 450);
+            rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+            maskCtx.fillStyle = 'white';
+            maskCtx.fillRect(0, 0, canvasW, canvasH);
+            drawSourceWithRect();
+            refreshOutput();
+        };
+        img.src = c.toDataURL();
+    }
+    
+    function getCoords(e, canvas) {
+        const r = canvas.getBoundingClientRect();
+        const sx = canvas.width / r.width, sy = canvas.height / r.height;
+        let cx, cy;
+        if (e.touches) { cx = e.touches[0].clientX; cy = e.touches[0].clientY; e.preventDefault(); }
+        else { cx = e.clientX; cy = e.clientY; }
+        let x = (cx - r.left) * sx, y = (cy - r.top) * sy;
+        x = Math.min(Math.max(0, x), canvas.width);
+        y = Math.min(Math.max(0, y), canvas.height);
+        return { x, y };
+    }
+    
+    function onPointerDown(e) {
+        if (!originalImageData) return;
+        e.preventDefault();
+        if (currentTool === 'eraser') {
+            const pos = getCoords(e, outCanvas);
+            isErasing = true;
+            drawEraser(pos.x, pos.y);
+        } else {
+            const pos = getCoords(e, srcCanvas);
+            dragStart = pos;
+            isDragging = true;
+        }
+    }
+    
+    function onPointerMove(e) {
+        if (currentTool === 'eraser') {
+            const cursor = document.getElementById('eraserCursor');
+            cursor.style.display = 'block';
+            cursor.style.width = eraserSize * 2 + 'px';
+            cursor.style.height = eraserSize * 2 + 'px';
+            const cx = e.touches ? e.touches[0].clientX : e.clientX;
+            const cy = e.touches ? e.touches[0].clientY : e.clientY;
+            cursor.style.left = cx + 'px';
+            cursor.style.top = cy + 'px';
+            if (isErasing && originalImageData) {
+                const pos = getCoords(e, outCanvas);
+                drawEraser(pos.x, pos.y);
+            }
+        } else if (isDragging && originalImageData) {
+            e.preventDefault();
+            const pos = getCoords(e, srcCanvas);
+            let rx = Math.min(dragStart.x, pos.x);
+            let ry = Math.min(dragStart.y, pos.y);
+            let rw = Math.abs(pos.x - dragStart.x);
+            let rh = Math.abs(pos.y - dragStart.y);
+            if (rw > 5 && rh > 5) {
+                rect = { x: Math.max(0, rx), y: Math.max(0, ry), w: Math.min(canvasW - rx, rw), h: Math.min(canvasH - ry, rh) };
+                drawSourceWithRect();
+            }
+        }
+    }
+    
+    function onPointerUp(e) {
+        if (currentTool === 'eraser') {
+            isErasing = false;
+            document.getElementById('eraserCursor').style.display = 'none';
+        } else if (isDragging) {
+            isDragging = false;
+            if (rect.w < 10 || rect.h < 10) rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+            drawSourceWithRect();
+            refreshOutput();
+        }
+    }
+    
+    // Reset select 重置选区为全图
+    function resetSelect() {
+        rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+        drawSourceWithRect();
+        refreshOutput();
+    }
+    
+    // Reset parameters 重置所有参数（保留选区）
+    function resetParams() {
+        // 卡通参数
+        document.getElementById('thickSlider').value = '3';
+        document.getElementById('edgeSlider').value = '45';
+        document.getElementById('closeSlider').value = '2';
+        // 素描参数
+        document.getElementById('sketchIntensity').value = '5';
+        document.getElementById('pencilHardness').value = '3';
+        document.getElementById('shadowDepth').value = '5';
+        document.getElementById('paperTexture').value = '3';
+        // 共用参数
+        document.getElementById('smoothSlider').value = '2';
+        document.getElementById('eraserSizeSlider').value = '20';
+        eraserSize = 20;
+        document.getElementById('eraserSizeVal').innerText = '20';
+        
+        // 重置滑块显示值
+        document.getElementById('thickVal').innerText = '3';
+        document.getElementById('edgeVal').innerText = '45';
+        document.getElementById('closeVal').innerText = '2';
+        document.getElementById('sketchIntensityVal').innerText = '5';
+        document.getElementById('pencilHardnessVal').innerText = '3';
+        document.getElementById('shadowDepthVal').innerText = '5';
+        document.getElementById('paperTextureVal').innerText = '3';
+        document.getElementById('smoothVal').innerText = '2';
+        
+        refreshOutput();
+    }
+    
+    function saveImage() { const a = document.createElement('a'); a.download = 'lineart.png'; a.href = outCanvas.toDataURL(); a.click(); }
+    function printImage() { window.print(); }
+    
+    // 事件绑定
+    document.getElementById('cartoonStyleBtn').onclick = () => {
+        currentStyle = 'cartoon';
+        document.getElementById('cartoonStyleBtn').classList.add('active');
+        document.getElementById('sketchStyleBtn').classList.remove('active');
+        document.getElementById('cartoonParams').style.display = 'block';
+        document.getElementById('sketchParams').style.display = 'none';
+        refreshOutput();
+    };
+    document.getElementById('sketchStyleBtn').onclick = () => {
+        currentStyle = 'sketch';
+        document.getElementById('sketchStyleBtn').classList.add('active');
+        document.getElementById('cartoonStyleBtn').classList.remove('active');
+        document.getElementById('cartoonParams').style.display = 'none';
+        document.getElementById('sketchParams').style.display = 'block';
+        refreshOutput();
+    };
+    
+    // Radio 按钮切换工具
+    const selectRadio = document.getElementById('selectRadio');
+    const eraserRadio = document.getElementById('eraserRadio');
+    const eraserSizeSlider = document.getElementById('eraserSizeSlider');
+    
+    selectRadio.addEventListener('change', () => {
+        if (selectRadio.checked) {
+            currentTool = 'select';
+            document.getElementById('eraserCursor').style.display = 'none';
+            eraserSizeSlider.disabled = true;
+        }
+    });
+    
+    eraserRadio.addEventListener('change', () => {
+        if (eraserRadio.checked) {
+            currentTool = 'eraser';
+            eraserSizeSlider.disabled = false;
+        }
+    });
+    
+    document.getElementById('thickSlider').oninput = () => refreshOutput();
+    document.getElementById('edgeSlider').oninput = () => refreshOutput();
+    document.getElementById('smoothSlider').oninput = () => refreshOutput();
+    document.getElementById('closeSlider').oninput = () => refreshOutput();
+    document.getElementById('sketchIntensity').oninput = () => refreshOutput();
+    document.getElementById('pencilHardness').oninput = () => refreshOutput();
+    document.getElementById('shadowDepth').oninput = () => refreshOutput();
+    document.getElementById('paperTexture').oninput = () => refreshOutput();
+    document.getElementById('eraserSizeSlider').oninput = (e) => { eraserSize = parseInt(e.target.value); document.getElementById('eraserSizeVal').innerText = eraserSize; };
+    document.getElementById('clearEraserBtn').onclick = clearEraserMask;
+    document.getElementById('resetSelectBtn').onclick = resetSelect;
+    document.getElementById('resetParamsBtn').onclick = resetParams;
+    document.getElementById('saveBtn').onclick = saveImage;
+    document.getElementById('printBtn').onclick = printImage;
+    
+    const cameraInput = document.createElement('input');
+    cameraInput.type = 'file';
+    cameraInput.accept = 'image/*';
+    cameraInput.setAttribute('capture', 'environment');
+    cameraInput.style.display = 'none';
+    document.body.appendChild(cameraInput);
+    document.getElementById('cameraBtn').onclick = () => { cameraInput.click(); };
+    cameraInput.onchange = (e) => {
+        if (e.target.files[0]) {
+            const r = new FileReader();
+            r.onload = (ev) => { const img = new Image(); img.onload = () => loadImageToCanvas(img); img.src = ev.target.result; };
+            r.readAsDataURL(e.target.files[0]);
+        }
+    };
+    
+    document.getElementById('uploadInput').onchange = (e) => {
+        if (e.target.files[0]) {
+            const r = new FileReader();
+            r.onload = (ev) => { const img = new Image(); img.onload = () => loadImageToCanvas(img); img.src = ev.target.result; };
+            r.readAsDataURL(e.target.files[0]);
+        }
+    };
+    
+    srcCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    srcCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
+    srcCanvas.addEventListener('touchend', onPointerUp);
+    srcCanvas.addEventListener('mousedown', onPointerDown);
+    outCanvas.addEventListener('touchstart', onPointerDown, { passive: false });
+    outCanvas.addEventListener('touchmove', onPointerMove, { passive: false });
+    outCanvas.addEventListener('touchend', onPointerUp);
+    outCanvas.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    outCanvas.addEventListener('mouseleave', () => document.getElementById('eraserCursor').style.display = 'none');
+    
+    loadDefaultDemo();
+})();
+</script>
+</body>
+</html>

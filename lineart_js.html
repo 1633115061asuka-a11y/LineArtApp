@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>A4 Black & White Line Art | Print & Coloring for Kids</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: system-ui, 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: #e9eef3;
+            margin: 0;
+            padding: 24px 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .print-container {
+            max-width: 1100px;
+            width: 100%;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 20px 35px -12px rgba(0,0,0,0.2);
+            overflow: hidden;
+            padding: 28px 30px 36px;
+        }
+
+        h1 {
+            font-size: 1.8rem;
+            margin: 0 0 6px 0;
+            background: linear-gradient(135deg, #1f4e6e, #2c3e50);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .sub {
+            color: #4a627a;
+            border-left: 4px solid #f5a623;
+            padding-left: 16px;
+            margin: 5px 0 25px 0;
+            font-weight: 450;
+        }
+
+        .dual-panel {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 28px;
+            margin-bottom: 28px;
+        }
+
+        .card-panel {
+            flex: 1;
+            min-width: 260px;
+            background: #fefef7;
+            border-radius: 28px;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.05);
+            padding: 20px;
+            transition: all 0.2s;
+        }
+
+        .card-title {
+            font-weight: 700;
+            margin-bottom: 14px;
+            font-size: 1.1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        canvas {
+            width: 100%;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            display: block;
+            cursor: crosshair;
+            border: 1px solid #ddd;
+        }
+
+        #srcCanvas {
+            background: #faf9f2;
+        }
+
+        #outCanvas {
+            background: white;
+        }
+
+        .toolbar {
+            background: #f8f6f0;
+            border-radius: 36px;
+            padding: 20px 26px;
+            margin: 12px 0 18px;
+        }
+
+        .slider-group {
+            margin-bottom: 20px;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            background: #cfdde8;
+            border-radius: 10px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #f5a623;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid white;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+
+        .flex-btns {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0 10px;
+            align-items: center;
+        }
+
+        button {
+            background: #2c4c6e;
+            border: none;
+            color: white;
+            padding: 8px 22px;
+            border-radius: 60px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.15s;
+            font-size: 0.85rem;
+        }
+
+        button:active { transform: scale(0.97);}
+        .btn-orange { background: #e67e22; }
+        .btn-print { background: #1f7b4d; }
+        .btn-outline-gray { background: #5d6f83; }
+
+        .badge {
+            background: #e9ecef;
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.7rem;
+        }
+
+        .print-hint {
+            font-size: 0.75rem;
+            text-align: center;
+            background: #eef2f7;
+            border-radius: 40px;
+            padding: 12px;
+            margin-top: 20px;
+            color: #2c3e4e;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+                margin: 0;
+            }
+            .print-container {
+                box-shadow: none;
+                padding: 0;
+                max-width: 100%;
+            }
+            .toolbar, .flex-btns, .sub, .card-title button, .print-hint, .badge {
+                display: none;
+            }
+            .dual-panel {
+                display: block;
+            }
+            .card-panel:first-child {
+                display: none;
+            }
+            .card-panel {
+                padding: 0;
+                margin: 0;
+            }
+            #outCanvas {
+                box-shadow: none;
+                border: 1px solid #ccc;
+                width: 100%;
+                height: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="print-container">
+    <h1>🖍️ A4 B&W Line Art Studio <span style="font-size: 0.8rem;">✂️ Print & Color</span></h1>
+    <div class="sub">✨ Upload photo → Drag to select subject → Get clean black outlines | A4-ready pure B&W bitmap (perfect for printing / coloring)</div>
+
+    <div class="dual-panel">
+        <div class="card-panel">
+            <div class="card-title">
+                📸 Original + Selection
+                <span class="badge">🖱️ Click & drag to select subject</span>
+            </div>
+            <canvas id="srcCanvas" width="500" height="500" style="aspect-ratio: 1/1;"></canvas>
+            <div style="font-size: 11px; margin-top: 8px; text-align:center;">⬅️ Drag rectangle = keep area (outside becomes white)</div>
+        </div>
+        <div class="card-panel">
+            <div class="card-title">
+                🖼️ A4 B&W Line Art (Bitmap)
+                <button id="downloadPngBtn" class="btn-orange" style="padding: 5px 16px;">⬇️ Save PNG</button>
+                <button id="printBtn" class="btn-print" style="padding: 5px 16px;">🖨️ Print / PDF</button>
+            </div>
+            <canvas id="outCanvas" width="500" height="500" style="aspect-ratio: 1/1; background:white;"></canvas>
+            <div style="font-size:11px; margin-top:6px;">✅ Pure black lines + pure white background | Ready for A4 paper</div>
+        </div>
+    </div>
+
+    <div class="toolbar">
+        <div class="slider-group">
+            <div class="slider-header"><span>✏️ Line Thickness</span><span id="thickVal">3</span></div>
+            <input type="range" id="thickSlider" min="1" max="10" step="1" value="3">
+        </div>
+        <div class="slider-group">
+            <div class="slider-header"><span>🔍 Edge Sensitivity (higher = cleaner)</span><span id="edgeVal">45</span></div>
+            <input type="range" id="edgeSlider" min="15" max="120" step="1" value="45">
+        </div>
+        <div class="slider-group">
+            <div class="slider-header"><span>🧼 Denoise / Smoothing</span><span id="smoothVal">2</span></div>
+            <input type="range" id="smoothSlider" min="0" max="5" step="1" value="2">
+        </div>
+        <div class="slider-group">
+            <div class="slider-header"><span>🔗 Close Contours (fix broken lines)</span><span id="closeVal">2</span></div>
+            <input type="range" id="closeSlider" min="0" max="4" step="1" value="2">
+        </div>
+
+        <div class="flex-btns">
+            <label style="background:#4a627a; padding: 8px 22px; border-radius: 60px; color:white; font-weight:500; cursor:pointer;">
+                📂 Upload Image
+                <input type="file" id="uploadImage" accept="image/jpeg,image/png,image/jpg" style="display:none">
+            </label>
+            <button id="resetRectBtn">🔄 Reset Selection (Full)</button>
+            <button id="resetParamsBtn">⚙️ Reset Parameters</button>
+            <button id="applyA4Btn" style="background:#2c6e4f;">📄 A4 Preview</button>
+        </div>
+        <div class="print-hint">
+            💡 How to use: 1️⃣ Upload a photo 2️⃣ Drag a rectangle on the left canvas to select the main subject 3️⃣ The right side will generate pure black & white line art 4️⃣ Click "Save PNG" or "Print" → Choose A4 paper → Perfect for tracing & coloring.<br>
+            🎯 Tip: For best results, download then insert into Word/Paint and scale to A4, or use browser print with "Fit to page".
+        </div>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // ----- DOM elements -----
+        const srcCanvas = document.getElementById('srcCanvas');
+        const ctxSrc = srcCanvas.getContext('2d');
+        const outCanvas = document.getElementById('outCanvas');
+        const ctxOut = outCanvas.getContext('2d');
+        
+        let originalImageData = null;
+        let canvasW = 500, canvasH = 500;
+        let rect = { x: 0, y: 0, w: 0, h: 0 };
+        let isDragging = false;
+        let dragStart = { x: 0, y: 0 };
+        
+        function initCanvasSize() {
+            srcCanvas.width = 500;
+            srcCanvas.height = 500;
+            outCanvas.width = 500;
+            outCanvas.height = 500;
+            canvasW = 500;
+            canvasH = 500;
+        }
+        initCanvasSize();
+        
+        function drawImageWithFit(img) {
+            const maxW = 500, maxH = 500;
+            let drawW, drawH;
+            if (img.width / img.height > maxW / maxH) {
+                drawW = maxW;
+                drawH = (img.height * maxW) / img.width;
+            } else {
+                drawH = maxH;
+                drawW = (img.width * maxH) / img.height;
+            }
+            const offsetX = (maxW - drawW) / 2;
+            const offsetY = (maxH - drawH) / 2;
+            ctxSrc.clearRect(0, 0, 500, 500);
+            ctxSrc.drawImage(img, offsetX, offsetY, drawW, drawH);
+            originalImageData = ctxSrc.getImageData(0, 0, 500, 500);
+            return { offsetX, offsetY, drawW, drawH };
+        }
+        
+        function drawSourceWithRect() {
+            if (!originalImageData) return;
+            ctxSrc.putImageData(originalImageData, 0, 0);
+            ctxSrc.save();
+            ctxSrc.globalAlpha = 0.4;
+            ctxSrc.fillStyle = "#2c3e4e";
+            if (rect.y > 0) ctxSrc.fillRect(0, 0, canvasW, rect.y);
+            if (rect.y + rect.h < canvasH) ctxSrc.fillRect(0, rect.y + rect.h, canvasW, canvasH - (rect.y + rect.h));
+            if (rect.x > 0) ctxSrc.fillRect(0, rect.y, rect.x, rect.h);
+            if (rect.x + rect.w < canvasW) ctxSrc.fillRect(rect.x + rect.w, rect.y, canvasW - (rect.x + rect.w), rect.h);
+            ctxSrc.restore();
+            ctxSrc.strokeStyle = "#f39c12";
+            ctxSrc.lineWidth = 3;
+            ctxSrc.setLineDash([6, 10]);
+            ctxSrc.strokeRect(rect.x, rect.y, rect.w, rect.h);
+            ctxSrc.setLineDash([]);
+        }
+        
+        // Smart background removal based on color sampling inside rectangle
+        function applySmartBackgroundRemoval(imageData, rectBox) {
+            const w = imageData.width;
+            const h = imageData.height;
+            const data = new Uint8ClampedArray(imageData.data);
+            if (rectBox.w <= 5 || rectBox.h <= 5) return new ImageData(data, w, h);
+            
+            let startX = Math.max(0, Math.min(rectBox.x, w-1));
+            let startY = Math.max(0, Math.min(rectBox.y, h-1));
+            let endX = Math.min(w, rectBox.x + rectBox.w);
+            let endY = Math.min(h, rectBox.y + rectBox.h);
+            if (startX >= endX || startY >= endY) return new ImageData(data, w, h);
+            
+            const samples = [];
+            const step = Math.max(1, Math.floor(Math.sqrt((endX-startX)*(endY-startY) / 700)));
+            for (let y = startY; y < endY; y += step) {
+                for (let x = startX; x < endX; x += step) {
+                    const idx = (y * w + x) * 4;
+                    samples.push({r: data[idx], g: data[idx+1], b: data[idx+2]});
+                }
+            }
+            if (samples.length === 0) return new ImageData(data, w, h);
+            
+            const threshold = 52;
+            for (let i = 0; i < data.length; i += 4) {
+                const px = (i / 4) % w;
+                const py = Math.floor((i / 4) / w);
+                const inside = (px >= startX && px < endX && py >= startY && py < endY);
+                if (!inside) {
+                    let minDist = 9999;
+                    const sampleStepScan = Math.max(1, Math.floor(samples.length / 400));
+                    for (let s = 0; s < samples.length; s += sampleStepScan) {
+                        const sam = samples[s];
+                        const dr = data[i] - sam.r;
+                        const dg = data[i+1] - sam.g;
+                        const db = data[i+2] - sam.b;
+                        const dist = dr*dr + dg*dg + db*db;
+                        if (dist < minDist) minDist = dist;
+                        if (minDist < threshold*threshold*0.7) break;
+                    }
+                    if (Math.sqrt(minDist) > threshold) {
+                        data[i] = 255;
+                        data[i+1] = 255;
+                        data[i+2] = 255;
+                    }
+                }
+            }
+            return new ImageData(data, w, h);
+        }
+        
+        // Bilateral filter approximation for edge-preserving denoise
+        function applyDenoiseFilter(imageData, strength) {
+            if (strength === 0) return imageData;
+            const w = imageData.width, h = imageData.height;
+            const src = new Uint8ClampedArray(imageData.data);
+            const dst = new Uint8ClampedArray(src.length);
+            const radius = Math.min(2 + Math.floor(strength/2), 2);
+            const sigmaColor = 28 + strength * 9;
+            for (let y=0; y<h; y++) {
+                for (let x=0; x<w; x++) {
+                    const idx = (y*w + x)*4;
+                    let rSum=0,gSum=0,bSum=0,wSum=0;
+                    const cr=src[idx], cg=src[idx+1], cb=src[idx+2];
+                    for (let ky=-radius; ky<=radius; ky++) {
+                        for (let kx=-radius; kx<=radius; kx++) {
+                            const nx=x+kx, ny=y+ky;
+                            if (nx>=0 && nx<w && ny>=0 && ny<h) {
+                                const nidx = (ny*w+nx)*4;
+                                const r=src[nidx], g=src[nidx+1], b=src[nidx+2];
+                                const colDist = Math.hypot(r-cr, g-cg, b-cb);
+                                const spaceW = Math.exp(-(kx*kx+ky*ky)/2.5);
+                                const rangeW = Math.exp(-(colDist*colDist)/(2*sigmaColor*sigmaColor));
+                                const weight = spaceW * rangeW;
+                                rSum += r*weight; gSum += g*weight; bSum += b*weight;
+                                wSum += weight;
+                            }
+                        }
+                    }
+                    if (wSum>0) {
+                        dst[idx] = rSum/wSum; dst[idx+1]=gSum/wSum; dst[idx+2]=bSum/wSum;
+                    } else { dst[idx]=cr; dst[idx+1]=cg; dst[idx+2]=cb; }
+                    dst[idx+3]=255;
+                }
+            }
+            return new ImageData(dst,w,h);
+        }
+        
+        // Core: Convert to pure B&W line art (Sobel + morphological close + dilation)
+        function convertToBitmapLineArt(imageData, thickness, edgeThresh, closeStrength) {
+            const w = imageData.width, h = imageData.height;
+            const data = imageData.data;
+            const gray = new Uint8ClampedArray(w*h);
+            for (let i=0; i<w*h; i++) {
+                const r=data[i*4], g=data[i*4+1], b=data[i*4+2];
+                gray[i] = 0.299*r + 0.587*g + 0.114*b;
+            }
+            const edges = new Uint8ClampedArray(w*h);
+            for (let y=1; y<h-1; y++) {
+                for (let x=1; x<w-1; x++) {
+                    const idx = y*w + x;
+                    const gx = -gray[idx-w-1] + gray[idx-w+1] -2*gray[idx-1] + 2*gray[idx+1] - gray[idx+w-1] + gray[idx+w+1];
+                    const gy = -gray[idx-w-1] -2*gray[idx-w] - gray[idx-w+1] + gray[idx+w-1] + 2*gray[idx+w] + gray[idx+w+1];
+                    const mag = Math.hypot(gx, gy);
+                    edges[idx] = mag > edgeThresh ? 0 : 255;
+                }
+            }
+            let processed = edges;
+            if (closeStrength > 0) {
+                const rad = closeStrength;
+                const dilated = new Uint8ClampedArray(w*h);
+                for (let y=0; y<h; y++) {
+                    for (let x=0; x<w; x++) {
+                        let minV=255;
+                        for (let ky=-rad; ky<=rad; ky++) {
+                            for (let kx=-rad; kx<=rad; kx++) {
+                                const nx=x+kx, ny=y+ky;
+                                if (nx>=0 && nx<w && ny>=0 && ny<h) {
+                                    const v = edges[ny*w+nx];
+                                    if (v < minV) minV = v;
+                                }
+                            }
+                        }
+                        dilated[y*w+x] = minV;
+                    }
+                }
+                const eroded = new Uint8ClampedArray(w*h);
+                for (let y=0; y<h; y++) {
+                    for (let x=0; x<w; x++) {
+                        let maxV=0;
+                        for (let ky=-rad; ky<=rad; ky++) {
+                            for (let kx=-rad; kx<=rad; kx++) {
+                                const nx=x+kx, ny=y+ky;
+                                if (nx>=0 && nx<w && ny>=0 && ny<h) {
+                                    const v = dilated[ny*w+nx];
+                                    if (v > maxV) maxV = v;
+                                }
+                            }
+                        }
+                        eroded[y*w+x] = maxV;
+                    }
+                }
+                processed = eroded;
+            }
+            let final = processed;
+            if (thickness > 1) {
+                const rad = Math.floor(thickness/2);
+                const thickImg = new Uint8ClampedArray(w*h).fill(255);
+                for (let y=rad; y<h-rad; y++) {
+                    for (let x=rad; x<w-rad; x++) {
+                        if (processed[y*w+x] === 0) {
+                            for (let ky=-rad; ky<=rad; ky++) {
+                                for (let kx=-rad; kx<=rad; kx++) {
+                                    thickImg[(y+ky)*w + (x+kx)] = 0;
+                                }
+                            }
+                        }
+                    }
+                }
+                final = thickImg;
+            }
+            const outData = new Uint8ClampedArray(w*h*4);
+            for (let i=0; i<w*h; i++) {
+                const val = final[i] < 128 ? 0 : 255;
+                outData[i*4] = val;
+                outData[i*4+1] = val;
+                outData[i*4+2] = val;
+                outData[i*4+3] = 255;
+            }
+            return new ImageData(outData, w, h);
+        }
+        
+        function refreshLineArt() {
+            if (!originalImageData) return;
+            const thickness = parseInt(document.getElementById('thickSlider').value);
+            const edgeThresh = parseInt(document.getElementById('edgeSlider').value);
+            const smoothStr = parseInt(document.getElementById('smoothSlider').value);
+            const closeStr = parseInt(document.getElementById('closeSlider').value);
+            document.getElementById('thickVal').innerText = thickness;
+            document.getElementById('edgeVal').innerText = edgeThresh;
+            document.getElementById('smoothVal').innerText = smoothStr;
+            document.getElementById('closeVal').innerText = closeStr;
+            
+            let processed = originalImageData;
+            if (smoothStr > 0) {
+                processed = applyDenoiseFilter(originalImageData, smoothStr);
+            } else {
+                processed = new ImageData(new Uint8ClampedArray(originalImageData.data), originalImageData.width, originalImageData.height);
+            }
+            let bgCleaned = processed;
+            if (rect.w > 8 && rect.h > 8) {
+                bgCleaned = applySmartBackgroundRemoval(processed, rect);
+            }
+            const lineArt = convertToBitmapLineArt(bgCleaned, thickness, edgeThresh, closeStr);
+            ctxOut.putImageData(lineArt, 0, 0);
+        }
+        
+        function getCanvasCoords(e) {
+            const rectCanvas = srcCanvas.getBoundingClientRect();
+            const scaleX = srcCanvas.width / rectCanvas.width;
+            const scaleY = srcCanvas.height / rectCanvas.height;
+            let clientX, clientY;
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+                e.preventDefault();
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            let x = (clientX - rectCanvas.left) * scaleX;
+            let y = (clientY - rectCanvas.top) * scaleY;
+            x = Math.min(Math.max(0, x), canvasW);
+            y = Math.min(Math.max(0, y), canvasH);
+            return { x, y };
+        }
+        
+        function onMouseDown(e) {
+            if (!originalImageData) return;
+            const { x, y } = getCanvasCoords(e);
+            dragStart = { x, y };
+            isDragging = true;
+        }
+        function onMouseMove(e) {
+            if (!isDragging || !originalImageData) return;
+            const { x, y } = getCanvasCoords(e);
+            let rx = Math.min(dragStart.x, x);
+            let ry = Math.min(dragStart.y, y);
+            let rw = Math.abs(x - dragStart.x);
+            let rh = Math.abs(y - dragStart.y);
+            if (rw > 3 && rh > 3) {
+                rect = { x: Math.max(0, rx), y: Math.max(0, ry), w: Math.min(canvasW - rx, rw), h: Math.min(canvasH - ry, rh) };
+                drawSourceWithRect();
+            }
+        }
+        function onMouseUp() {
+            if (!isDragging) return;
+            isDragging = false;
+            if (rect.w < 6 || rect.h < 6) {
+                rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+                drawSourceWithRect();
+            }
+            refreshLineArt();
+        }
+        
+        function resetRectToFull() {
+            if (!originalImageData) return;
+            rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+            drawSourceWithRect();
+            refreshLineArt();
+        }
+        function resetParams() {
+            document.getElementById('thickSlider').value = '3';
+            document.getElementById('edgeSlider').value = '45';
+            document.getElementById('smoothSlider').value = '2';
+            document.getElementById('closeSlider').value = '2';
+            refreshLineArt();
+        }
+        
+        function loadImageFromFile(file) {
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                const img = new Image();
+                img.onload = () => {
+                    drawImageWithFit(img);
+                    rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+                    drawSourceWithRect();
+                    refreshLineArt();
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function loadDefaultDemo() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 500; canvas.height = 500;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f2eee5';
+            ctx.fillRect(0,0,500,500);
+            ctx.fillStyle = '#c0a080';
+            ctx.beginPath();
+            ctx.ellipse(250, 260, 100, 120, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#4a2e1e';
+            ctx.beginPath();
+            ctx.arc(200, 220, 18, 0, Math.PI*2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(300, 220, 18, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle = '#e0b080';
+            ctx.beginPath();
+            ctx.ellipse(250, 320, 45, 35, 0, 0, Math.PI*2);
+            ctx.fill();
+            const img = new Image();
+            img.onload = () => {
+                ctxSrc.drawImage(img,0,0,500,500);
+                originalImageData = ctxSrc.getImageData(0,0,500,500);
+                rect = { x: 0, y: 0, w: canvasW, h: canvasH };
+                drawSourceWithRect();
+                refreshLineArt();
+            };
+            img.src = canvas.toDataURL();
+        }
+        
+        function downloadImage() {
+            const link = document.createElement('a');
+            link.download = 'a4_coloring_lineart.png';
+            link.href = outCanvas.toDataURL('image/png');
+            link.click();
+        }
+        function printImage() {
+            const printWindow = window.open('', '_blank');
+            printWindow.document.write(`
+                <html><head><title>Print Line Art</title>
+                <style>body{margin:0; display:flex; justify-content:center; align-items:center; background:white;} img{max-width:100%; height:auto;}</style>
+                </head><body><img src="${outCanvas.toDataURL('image/png')}" style="width:100%; height:auto;"></body></html>
+            `);
+            printWindow.document.close();
+            printWindow.print();
+        }
+        function applyA4Preview() { refreshLineArt(); alert("Line art is A4-friendly (square). Save and insert into document, then scale to A4 size."); }
+        
+        document.getElementById('thickSlider').addEventListener('input', () => refreshLineArt());
+        document.getElementById('edgeSlider').addEventListener('input', () => refreshLineArt());
+        document.getElementById('smoothSlider').addEventListener('input', () => refreshLineArt());
+        document.getElementById('closeSlider').addEventListener('input', () => refreshLineArt());
+        document.getElementById('resetRectBtn').addEventListener('click', resetRectToFull);
+        document.getElementById('resetParamsBtn').addEventListener('click', resetParams);
+        document.getElementById('downloadPngBtn').addEventListener('click', downloadImage);
+        document.getElementById('printBtn').addEventListener('click', printImage);
+        document.getElementById('applyA4Btn').addEventListener('click', applyA4Preview);
+        document.getElementById('uploadImage').addEventListener('change', (e) => { if(e.target.files[0]) loadImageFromFile(e.target.files[0]); });
+        srcCanvas.addEventListener('mousedown', onMouseDown);
+        window.addEventListener('mousemove', onMouseMove);
+        window.addEventListener('mouseup', onMouseUp);
+        srcCanvas.addEventListener('touchstart', onMouseDown);
+        window.addEventListener('touchmove', onMouseMove);
+        window.addEventListener('touchend', onMouseUp);
+        
+        loadDefaultDemo();
+    })();
+</script>
+</body>
+</html>
